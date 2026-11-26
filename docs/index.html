@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Granja de agentes EXOPHOS</title>
+<meta name="description" content="Simulación visual de la metodología EXOPHOS «Granja de agentes»: Orquestador, Explorador, Shadow, Juez y aprobación humana.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f6f4; --bg2:#e9efec; --surface:#ffffff; --surface2:#f7faf8; --ink:#10282a; --muted:#587069; --faint:#8aa19b;
+  --line:#d3e0da; --line2:#e4ece8;
+  --mint:#0b9483; --mint2:#12b39f; --mint-soft:#dff3ef; --coral:#e2483e; --coral-soft:#fde8e6;
+  --amber:#b7790a; --amber-soft:#fbf0d9; --blue:#2f6fd6; --blue-soft:#e3ecfb; --violet:#7a4fd0; --violet-soft:#eee7fb;
+  --head:#0a2124; --head-ink:#e8f2ef; --code:#f1f5f3; --grid:rgba(16,40,42,.06);
+  --shadow:0 1px 2px rgba(10,33,36,.05),0 8px 24px rgba(10,33,36,.07);
+  --glow:0 0 0 rgba(0,0,0,0);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#071416; --bg2:#0b1c1f; --surface:#0f2326; --surface2:#122a2d; --ink:#e3efec; --muted:#93aaa4; --faint:#5f7a74;
+    --line:#1f3b3e; --line2:#183235;
+    --mint:#2cc9b3; --mint2:#5fe0cd; --mint-soft:#0f3a35; --coral:#ff6f64; --coral-soft:#3b1a18;
+    --amber:#f2b441; --amber-soft:#3a2c10; --blue:#6aa1ff; --blue-soft:#14284a; --violet:#b18cff; --violet-soft:#2a1d47;
+    --head:#040d0e; --head-ink:#e8f2ef; --code:#0b1d20; --grid:rgba(120,200,190,.05);
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#071416; --bg2:#0b1c1f; --surface:#0f2326; --surface2:#122a2d; --ink:#e3efec; --muted:#93aaa4; --faint:#5f7a74;
+  --line:#1f3b3e; --line2:#183235;
+  --mint:#2cc9b3; --mint2:#5fe0cd; --mint-soft:#0f3a35; --coral:#ff6f64; --coral-soft:#3b1a18;
+  --amber:#f2b441; --amber-soft:#3a2c10; --blue:#6aa1ff; --blue-soft:#14284a; --violet:#b18cff; --violet-soft:#2a1d47;
+  --head:#040d0e; --head-ink:#e8f2ef; --code:#0b1d20; --grid:rgba(120,200,190,.05);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif;line-height:1.5;font-size:15px}
+a{color:var(--mint)}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.wrap{max-width:1320px;margin:0 auto;padding-left:16px;padding-right:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ===== Header ===== */
+header.top{position:sticky;top:0;z-index:30;background:var(--head);color:var(--head-ink);border-bottom:1px solid rgba(255,255,255,.06)}
+.top .wrap{display:flex;align-items:center;gap:18px;height:68px}
+.logo{background:#fff;border-radius:10px;padding:5px 10px;display:flex;align-items:center;flex:none}
+.logo img{height:44px;width:auto;display:block}
+.brandtxt{display:flex;flex-direction:column;line-height:1.15;flex:none}
+.brandtxt b{font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+.brandtxt span{font-size:11.5px;opacity:.65}
+nav.tabs{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{color:var(--head-ink);text-decoration:none;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;opacity:.75;white-space:nowrap}
+nav.tabs a:hover{opacity:1;background:rgba(255,255,255,.07)}
+.themebtn{flex:none;border:1px solid rgba(255,255,255,.2);background:transparent;border-radius:999px;width:36px;height:36px;color:var(--head-ink)}
+
+/* ===== Hero ===== */
+.hero{position:relative;overflow:hidden;background:var(--head);color:var(--head-ink)}
+.hero::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(600px 300px at 85% 20%,rgba(44,201,179,.22),transparent 60%),
+  radial-gradient(500px 260px at 10% 90%,rgba(237,85,75,.14),transparent 60%),
+  linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/32px 32px,
+  linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/32px 32px}
+.hero .wrap{position:relative;padding-top:56px;padding-bottom:44px;display:grid;grid-template-columns:1.45fr 1fr;gap:40px;align-items:end}
+.kicker{font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#5fe0cd}
+.hero h1{font-size:clamp(34px,5.2vw,66px);line-height:.98;font-weight:900;letter-spacing:-.035em;margin:12px 0 18px}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,#5fe0cd,#2cc9b3 40%,#ff8a7f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lede{font-size:18px;max-width:640px;margin:0;color:rgba(232,242,239,.78)}
+.roles-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.roles-strip span{font-size:12.5px;font-weight:600;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 11px;background:rgba(255,255,255,.04)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.ctab{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);color:#e8f2ef;text-decoration:none;font-weight:700;font-size:14px}
+.ctab:hover{background:rgba(255,255,255,.08)}
+.ctab.pri{background:#2cc9b3;border-color:#2cc9b3;color:#06201d}
+.hypo{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:20px;backdrop-filter:blur(4px)}
+.hypo h3{margin:0 0 6px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#5fe0cd}
+.hypo p{margin:0 0 12px;font-size:15px;color:rgba(232,242,239,.88)}
+.hypo .metrics{display:flex;flex-wrap:wrap;gap:6px}
+.hypo .metrics span{font-size:11.5px;font-family:"JetBrains Mono",monospace;padding:3px 8px;border-radius:6px;background:rgba(95,224,205,.12);color:#9ff0e3}
+.hypo .note{font-size:12px;color:rgba(232,242,239,.55);margin-top:12px}
+
+/* ===== Section ===== */
+section.blk{padding:48px 0 8px;scroll-margin-top:70px}
+.sechead{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+.sechead .num{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--mint);font-weight:700;letter-spacing:.1em}
+.sechead h2{margin:2px 0 4px;font-size:clamp(24px,3vw,34px);letter-spacing:-.02em;line-height:1.1}
+.sechead p{margin:0;color:var(--muted);max-width:720px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.ptitle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line2);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ptitle .sim{font-size:10.5px;letter-spacing:.08em;padding:2px 8px;border-radius:999px;background:var(--amber-soft);color:var(--amber);font-weight:700}
+
+/* ===== Console / controls ===== */
+.console{display:flex;flex-wrap:wrap;gap:16px 22px;align-items:flex-end;padding:14px 16px;margin-bottom:14px}
+.ctl{min-width:0;max-width:100%}
+.ctl label.lbl{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{white-space:nowrap;flex:none;border:0;background:transparent;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button[aria-pressed="true"].danger{color:var(--coral)}
+.seg button[aria-pressed="true"].good{color:var(--mint)}
+.toggles{display:flex;gap:8px;flex-wrap:wrap}
+.tg{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 5px;background:var(--bg2);font-size:13px;font-weight:600;cursor:pointer;user-select:none}
+.tg input{position:absolute;opacity:0;pointer-events:none}
+.tg .sw{width:34px;height:20px;border-radius:999px;background:var(--line);position:relative;transition:.2s;flex:none}
+.tg .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.tg input:checked + .sw{background:var(--mint)}
+.tg.err input:checked + .sw{background:var(--coral)}
+.tg input:checked + .sw::after{left:16px}
+.tg input:focus-visible + .sw{outline:2px solid var(--mint);outline-offset:2px}
+.play{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.btn{white-space:nowrap;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--mint);border-color:var(--mint);color:#fff}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.speed{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.speed select{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 6px}
+
+.mission{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:12px 16px;margin-bottom:14px}
+.mission .tag{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mint);white-space:nowrap}
+.mission .txt{font-size:15px}
+.mission .txt b{font-weight:800}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.facts span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--bg2);border:1px solid var(--line2);color:var(--muted)}
+
+/* ===== Live grid ===== */
+.live{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px}
+.graphbox{position:relative;overflow:hidden;display:flex;flex-direction:column}
+.graphbox .canvas{flex:1}
+.inspector{display:flex;flex-direction:column;flex:1}
+.graphbox .canvas{position:relative;background:
+  linear-gradient(var(--grid) 1px,transparent 1px) 0 0/28px 28px,
+  linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/28px 28px;border-radius:0 0 16px 16px}
+svg#graph{display:block;width:100%;height:auto}
+.edge{stroke:var(--line);stroke-width:2;fill:none;transition:stroke .3s,opacity .3s}
+.edge.hot{stroke:var(--mint);stroke-width:2.5}
+.edge.bad{stroke:var(--coral)}
+.edge.dim{opacity:.18}
+.edge.tool{stroke-dasharray:5 5}
+.nodeg{transition:opacity .3s}
+.nodeg.dim{opacity:.16}
+.nodeg .box{fill:var(--surface);stroke:var(--line);stroke-width:2;transition:all .3s}
+.nodeg .ring{fill:none;stroke:var(--mint);stroke-width:2;opacity:0}
+.nodeg.active .box{stroke:var(--mint);fill:var(--mint-soft)}
+.nodeg.active .ring{animation:pulse 1.2s ease-out infinite}
+.nodeg.done .box{stroke:var(--mint)}
+.nodeg.alert .box{stroke:var(--coral);fill:var(--coral-soft)}
+.nodeg.alert .ring{stroke:var(--coral);animation:pulse 1.2s ease-out infinite}
+.nodeg.wait .box{stroke:var(--amber);fill:var(--amber-soft)}
+.nodeg.wait .ring{stroke:var(--amber);animation:pulse 1.4s ease-out infinite}
+.nodeg.tool .box{stroke-dasharray:6 4}
+.nodeg.ext .box{stroke-dasharray:2 4}
+@keyframes pulse{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}
+.nodeg .ring{transform-box:fill-box;transform-origin:center}
+.nodeg text{fill:var(--ink);font-family:Inter,sans-serif}
+.nodeg .nm{font-weight:800;font-size:15px}
+.nodeg .rl{font-size:11px;fill:var(--muted)}
+.nodeg .st{font-size:10.5px;font-weight:800;letter-spacing:.08em;fill:var(--faint)}
+.nodeg.done .st,.nodeg.active .st{fill:var(--mint)}
+.nodeg.alert .st{fill:var(--coral)}
+.nodeg.wait .st{fill:var(--amber)}
+.nodeg .em{font-size:22px}
+.pkt circle{fill:var(--mint)}
+.pkt.bad circle{fill:var(--coral)}
+.pkt.tool circle{fill:var(--blue)}
+.pkt rect{fill:var(--head);opacity:.92}
+.pkt text{fill:#e8f2ef;font-size:10.5px;font-family:"JetBrains Mono",monospace;font-weight:500}
+.lane{font-size:10px;font-weight:800;letter-spacing:.14em;fill:var(--faint);font-family:Inter,sans-serif}
+
+.states{display:flex;gap:4px;padding:10px 12px;border-top:1px solid var(--line2);overflow-x:auto;scrollbar-width:thin}
+.states span{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:7px;background:var(--bg2);color:var(--faint);border:1px solid transparent;position:relative}
+.states span.done{color:var(--mint);background:var(--mint-soft)}
+.states span.now{color:#fff;background:var(--mint);box-shadow:0 0 0 3px var(--mint-soft)}
+.states span.now.warn{background:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}
+.states span.now.bad{background:var(--coral);box-shadow:0 0 0 3px var(--coral-soft)}
+.states span.skip{opacity:.35;text-decoration:line-through}
+
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.inspector .who{display:flex;align-items:center;gap:10px;padding:12px 16px 0}
+.inspector .who .ic{font-size:24px}
+.inspector .who b{font-size:17px;display:block;line-height:1.2}
+.inspector .who small{color:var(--muted);font-size:12px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px 0}
+.badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--bg2)}
+.badge.ok{color:var(--mint);border-color:var(--mint);background:var(--mint-soft)}
+.badge.no{color:var(--coral);border-color:var(--coral);background:var(--coral-soft)}
+.badge.ctx{color:var(--blue);border-color:var(--blue);background:var(--blue-soft)}
+pre.json{flex:1;min-height:300px;margin:10px 16px 16px;background:var(--code);border:1px solid var(--line2);border-radius:12px;padding:12px;font-family:"JetBrains Mono",monospace;font-size:12px;line-height:1.5;overflow:auto;white-space:pre-wrap;word-break:break-word;height:0}
+.json .k{color:var(--mint)}
+.json .s{color:var(--ink)}
+.json .n{color:var(--violet)}
+.json .bad{color:var(--coral);font-weight:700}
+.json .gd{color:var(--mint);font-weight:700}
+
+.gate{padding:14px 16px;display:none;margin:0 12px 12px;border:1px solid var(--line);border-radius:12px}
+.gate.show{display:block;animation:rise .35s ease-out}
+@keyframes rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.gate.amber{background:var(--amber-soft);border-color:var(--amber)}
+.gate.red{background:var(--coral-soft);border-color:var(--coral)}
+.gate.green{background:var(--mint-soft);border-color:var(--mint)}
+.gate h4{margin:0 0 4px;font-size:16px}
+.gate p{margin:0;font-size:14px}
+.gate .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.gate .acts .btn.ok{background:var(--mint);border-color:var(--mint);color:#fff}
+.gate .acts .btn.no{background:var(--coral);border-color:var(--coral);color:#fff}
+.gate small{display:block;margin-top:8px;color:var(--muted);font-size:12px}
+
+.meters{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border-top:1px solid var(--line2)}
+.meter{padding:12px 14px;border-right:1px solid var(--line2)}
+.meter:last-child{border-right:0}
+.meter .v{font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.meter .l{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.meter.r .v{color:var(--coral)}
+.meter.h .v{color:var(--amber)}
+
+.lower{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.wf{padding:10px 16px 16px}
+.wfrow{display:grid;grid-template-columns:170px 1fr 120px;gap:10px;align-items:center;font-size:12px;padding:4px 0;border-bottom:1px dashed var(--line2)}
+.wfrow:last-child{border-bottom:0}
+.wfrow .nm{font-family:"JetBrains Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wfrow .nm.child{padding-left:16px;color:var(--muted)}
+.wfrow .track{position:relative;height:14px;background:var(--bg2);border-radius:4px}
+.wfrow .bar{position:absolute;top:2px;bottom:2px;border-radius:3px;background:var(--mint);animation:grow .5s ease-out}
+.wfrow .bar.tool{background:var(--blue)}
+.wfrow .bar.det{background:var(--violet)}
+.wfrow .bar.human{background:var(--amber)}
+.wfrow .bar.bad{background:var(--coral)}
+@keyframes grow{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(1)}}
+.wfrow .meta{font-family:"JetBrains Mono",monospace;color:var(--muted);text-align:right;white-space:nowrap}
+.wfempty{color:var(--faint);font-size:13px;padding:18px 0;text-align:center}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding:0 16px 12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+
+.log{font-family:"JetBrains Mono",monospace;font-size:11.5px;padding:8px 16px 14px;height:260px;overflow:auto}
+.log div{padding:3px 0;border-bottom:1px dashed var(--line2);display:grid;grid-template-columns:62px 1fr;gap:8px}
+.log .t{color:var(--faint)}
+.log .w{color:var(--coral);font-weight:700}
+.log .g{color:var(--mint);font-weight:700}
+.log .a{color:var(--amber);font-weight:700}
+
+.contrast{padding:6px 16px 14px;overflow-x:auto}
+table.ct{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
+table.ct th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 8px;border-bottom:1px solid var(--line)}
+table.ct td{padding:9px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
+.pill{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--mint-soft);color:var(--mint)}
+.pill.no{background:var(--coral-soft);color:var(--coral)}
+.pill.mid{background:var(--amber-soft);color:var(--amber)}
+.pill.none{background:var(--bg2);color:var(--faint)}
+
+/* ===== Compare ===== */
+.cmpgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.cmp{padding:18px}
+.cmp h3{margin:0;font-size:19px}
+.cmp .sub{color:var(--muted);font-size:13px;margin:2px 0 14px;min-height:38px}
+.cmp .verdict{border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;margin-bottom:14px}
+.cmp .verdict.ok{background:var(--mint-soft);color:var(--mint)}
+.cmp .verdict.no{background:var(--coral-soft);color:var(--coral)}
+.cmp .verdict.mid{background:var(--amber-soft);color:var(--amber)}
+.cmp .row{display:grid;grid-template-columns:120px 1fr 64px;gap:8px;align-items:center;font-size:12.5px;margin:7px 0}
+.cmp .row .tr{height:8px;background:var(--bg2);border-radius:999px;overflow:hidden}
+.cmp .row .tr span{display:block;height:100%;background:var(--mint);border-radius:999px;transition:width .5s}
+.cmp .row .tr span.c{background:var(--coral)}
+.cmp .row .tr span.a{background:var(--amber)}
+.cmp .row b{font-family:"JetBrains Mono",monospace;text-align:right;font-size:12px}
+.cmpnote{margin-top:14px;font-size:13px;color:var(--muted);padding:12px 16px;border-left:3px solid var(--amber);background:var(--amber-soft);border-radius:0 10px 10px 0}
+
+/* ===== Architecture ===== */
+.arch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.layers{padding:14px;display:flex;flex-direction:column;gap:6px}
+.layer{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:10px 12px;transition:.2s}
+.layer:hover{border-color:var(--mint)}
+.layer[aria-pressed="true"]{border-color:var(--mint);background:var(--mint-soft);transform:translateX(6px)}
+.layer .n{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--mint);font-size:13px}
+.layer b{font-size:14.5px}
+.layer .tagx{font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:2px 8px;border-radius:999px;background:var(--bg2);color:var(--muted);font-family:"JetBrains Mono",monospace}
+.layer .tagx.mcp{background:var(--blue-soft);color:var(--blue)}
+.layer .tagx.a2a{background:var(--violet-soft);color:var(--violet)}
+.ldetail{padding:22px}
+.ldetail .n{font-family:"JetBrains Mono",monospace;color:var(--mint);font-weight:700}
+.ldetail h3{margin:4px 0 8px;font-size:24px;letter-spacing:-.01em}
+.ldetail p{margin:0 0 14px;color:var(--muted)}
+.ldetail dl{display:grid;grid-template-columns:130px 1fr;gap:10px 14px;margin:0;font-size:14px}
+.ldetail dt{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.ldetail dd{margin:0}
+.ldetail dd code{background:var(--code);border:1px solid var(--line2);padding:1px 6px;border-radius:6px;font-size:12.5px}
+.ldetail .risk{margin-top:16px;padding:10px 12px;border-radius:10px;background:var(--coral-soft);color:var(--coral);font-size:13px;font-weight:600}
+.protos{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.proto{padding:18px}
+.proto .chip{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:999px;margin-bottom:8px}
+.proto.m .chip{background:var(--blue-soft);color:var(--blue)}
+.proto.a .chip{background:var(--violet-soft);color:var(--violet)}
+.proto h3{margin:0 0 4px;font-size:20px}
+.proto .lead{font-weight:600;margin:0 0 10px}
+.proto ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+.proto svg{display:block;width:100%;height:auto;margin:6px 0 10px}
+
+/* ===== Code ===== */
+.codewrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px}
+.codewrap > *,.arch > *,.cmpgrid > *,.protos > *,.lower > *,.live > *{min-width:0}
+.rolepick{padding:14px;display:flex;flex-direction:column;gap:6px}
+.rolepick button{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:10px 12px;font-weight:700}
+.rolepick button[aria-pressed="true"]{border-color:var(--mint);background:var(--mint-soft)}
+.rolepick small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.rolepick .hint{font-size:12px;color:var(--muted);margin-top:6px}
+pre.code{margin:0;padding:16px 0;font-family:"JetBrains Mono",monospace;font-size:12.5px;line-height:1.6;overflow:auto;background:var(--code);border-radius:0 0 16px 16px}
+pre.code .ln{display:block;padding:0 16px;border-left:3px solid transparent;transition:.2s;white-space:pre}
+pre.code .ln.hl{background:var(--mint-soft);border-left-color:var(--mint)}
+pre.code .ln.fade{opacity:.4}
+pre.code .c{color:var(--faint)}
+pre.code .kw{color:var(--violet)}
+pre.code .st{color:var(--mint)}
+pre.code .cl{color:var(--blue)}
+
+/* ===== Rules + footer ===== */
+.rules{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.rule{padding:16px}
+.rule .n{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--mint);font-size:22px}
+.rule b{display:block;margin:4px 0 4px;font-size:15px}
+.rule p{margin:0;font-size:13px;color:var(--muted)}
+footer{background:var(--head);color:var(--head-ink);margin-top:56px;padding:34px 0 28px;font-size:13.5px}
+footer .cols{display:grid;grid-template-columns:1.3fr 1fr;gap:28px}
+footer h4{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#5fe0cd}
+footer ul{margin:0;padding-left:18px}
+footer li{margin:4px 0}
+footer a{color:#8fe8da}
+footer .warn{border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px;background:rgba(255,255,255,.03)}
+footer .warn p{margin:0 0 8px}
+footer .fine{margin-top:22px;opacity:.55;font-size:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+/* ===== Responsive ===== */
+@media (max-width:1100px){
+  .console{grid-template-columns:1fr 1fr}
+  .play{grid-column:1/-1;justify-content:flex-start}
+  .live,.lower{grid-template-columns:1fr}
+  .meters{grid-template-columns:repeat(3,1fr)}
+  .meter:nth-child(3){border-right:0}
+  .meter:nth-child(-n+3){border-bottom:1px solid var(--line2)}
+  .rules{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:900px){
+  .hero .wrap{grid-template-columns:1fr;gap:24px;padding-top:36px}
+  .cmpgrid{grid-template-columns:1fr}
+  .arch,.protos,.codewrap{grid-template-columns:1fr}
+  footer .cols{grid-template-columns:1fr}
+  .brandtxt{display:none}
+}
+@media (max-width:640px){
+  .top .wrap{height:60px;gap:10px}
+  .logo img{height:34px}
+  nav.tabs a{padding:6px 9px;font-size:12px}
+  .console{grid-template-columns:1fr}
+  .mission{grid-template-columns:1fr;gap:4px}
+  .meters{grid-template-columns:repeat(2,1fr)}
+  .meter{border-right:1px solid var(--line2)!important;border-bottom:1px solid var(--line2)}
+  .meter:nth-child(2n){border-right:0!important}
+  .wfrow{grid-template-columns:110px 1fr;}
+  .wfrow .meta{grid-column:1/-1;text-align:left}
+  .rules{grid-template-columns:1fr}
+  .ldetail dl{grid-template-columns:1fr}
+  pre.json{height:260px;flex:none;min-height:0}
+  .cmp .row{grid-template-columns:100px 1fr 56px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="logo"><img src="data:image/png;base64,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" alt="EXOPHOS · IA for everyone"></div>
+    <div class="brandtxt"><b>Granja de agentes</b><span>Metodología EXOPHOS · simulación</span></div>
+    <nav class="tabs" aria-label="Secciones">
+      <a href="#vivo">En vivo</a>
+      <a href="#comparar">Comparar</a>
+      <a href="#arquitectura">Arquitectura</a>
+      <a href="#codigo">Al código</a>
+      <a href="#reglas">Reglas</a>
+    </nav>
+    <button class="themebtn" id="themeBtn" aria-label="Cambiar tema claro u oscuro">☾</button>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <div class="kicker">Metodología EXOPHOS · Granja de agentes</div>
+      <h1>Una IA responde.<br><em>Una granja se organiza.</em></h1>
+      <p class="lede">Una granja de agentes investiga, actúa, duda, comprueba y sabe cuándo detenerse. Cada rol firma un contrato, un crítico independiente busca el error y una persona tiene la última palabra en lo que importa.</p>
+      <div class="roles-strip"><span>🧭 Orquestador</span><span>🔎 Explorador</span><span>🕶️ Shadow</span><span>⚖️ Juez</span><span>🧑‍💼 Persona</span></div>
+      <div class="cta"><a class="ctab pri" href="#vivo">▶ Ver la granja en vivo</a><a class="ctab" href="https://colab.research.google.com/github/GDE-AppSheet/Granja-de-Agentes/blob/main/notebooks/granja_de_agentes_adk.ipynb" target="_blank" rel="noopener">Abrir el Colab con Google ADK ↗</a><a class="ctab" href="https://github.com/GDE-AppSheet/Granja-de-Agentes" target="_blank" rel="noopener">Repositorio en GitHub ↗</a></div>
+    </div>
+    <div class="hypo">
+      <h3>Hipótesis falsable · no un teorema</h3>
+      <p>Un diseño con <b>roles, contratos, contraste independiente y control humano</b> <em>puede</em> mejorar la trazabilidad y el control frente a un agente único. Pero hay que medirlo con las mismas tareas, el mismo contexto y el mismo presupuesto.</p>
+      <div class="metrics"><span>tasa de errores</span><span>falsa seguridad</span><span>latencia</span><span>costo</span><span>intervenciones humanas</span><span>reproducibilidad</span></div>
+      <div class="note">Esta página es una simulación con respuestas fijas. Ilustra el mecanismo; no mide el rendimiento de ningún modelo.</div>
+    </div>
+  </div>
+</div>
+
+<main>
+<!-- ===================== EN VIVO ===================== -->
+<section class="blk" id="vivo">
+  <div class="wrap">
+    <div class="sechead">
+      <div><div class="num">01 · LA GRANJA EN VIVO</div><h2>Mira el trabajo en movimiento</h2>
+      <p>Elige un escenario y un diseño. Observa cómo fluyen los contratos entre roles, cómo cambia el estado de la misión y dónde el sistema decide detenerse.</p></div>
+    </div>
+
+    <div class="panel console">
+      <div class="ctl"><label class="lbl">Escenario</label>
+        <div class="seg" id="segScen" role="group" aria-label="Escenario"></div></div>
+      <div class="ctl"><label class="lbl">Diseño</label>
+        <div class="seg" id="segMode" role="group" aria-label="Diseño">
+          <button data-v="solo" class="danger">Agente único</button>
+          <button data-v="naive">Granja sin Shadow</button>
+          <button data-v="exophos" class="good">Granja EXOPHOS</button>
+        </div></div>
+      <div class="ctl"><label class="lbl">Condiciones</label>
+        <div class="toggles">
+          <label class="tg err"><input type="checkbox" id="tInject"><span class="sw"></span>Inyectar error en el Explorador</label>
+          <label class="tg"><input type="checkbox" id="tHuman" checked><span class="sw"></span>Persona en el circuito</label>
+        </div></div>
+      <div class="ctl"><label class="lbl">Velocidad</label>
+        <div class="speed"><select id="speed" aria-label="Velocidad"><option value="0.6">Lenta</option><option value="1" selected>Normal</option><option value="1.8">Rápida</option></select></div></div>
+      <div class="play">
+        <button class="btn" id="btnReset">↺ Reiniciar</button>
+        <button class="btn" id="btnStep">Paso ›</button>
+        <button class="btn primary" id="btnPlay">▶ Ejecutar misión</button>
+      </div>
+    </div>
+
+    <div class="panel mission" id="missionBox"></div>
+
+    <div class="live">
+      <div class="panel graphbox">
+        <div class="ptitle"><span>Grafo de la granja · mensajes entre roles</span><span class="sim">Simulación</span></div>
+        <div class="canvas"><svg id="graph" viewBox="0 0 900 440" role="img" aria-label="Grafo animado de agentes"></svg></div>
+        <div class="states" id="states"></div>
+        <div class="gate" id="gate"></div>
+        <div class="meters">
+          <div class="meter"><div class="v" id="mCalls">0</div><div class="l">Llamadas al modelo</div></div>
+          <div class="meter"><div class="v" id="mTok">0</div><div class="l">Tokens</div></div>
+          <div class="meter"><div class="v" id="mLat">0.0s</div><div class="l">Latencia</div></div>
+          <div class="meter"><div class="v" id="mCost">0.0</div><div class="l">Costo relativo</div></div>
+          <div class="meter r"><div class="v" id="mRisk">0</div><div class="l">Riesgos detectados</div></div>
+          <div class="meter h"><div class="v" id="mHum">0</div><div class="l">Intervención humana</div></div>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="panel inspector">
+          <div class="ptitle"><span>Contrato entregado (I/O)</span><span id="schemaName" class="mono" style="letter-spacing:0;text-transform:none">—</span></div>
+          <div class="who"><span class="ic" id="insIc">📄</span><div><b id="insWho">Esperando la misión</b><small id="insSub">Cada agente entrega una estructura que otro puede validar.</small></div></div>
+          <div class="badges" id="insBadges"></div>
+          <pre class="json" id="insBody">Pulsa «Ejecutar misión» o avanza «Paso ›» para presentar con calma.</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="lower">
+      <div class="panel">
+        <div class="ptitle"><span>Traza · spans por agente</span><span class="sim">Tiempos y tokens simulados</span></div>
+        <div class="wf" id="wf"><div class="wfempty">Los spans aparecerán aquí: quién actuó, cuánto tardó y cuántos tokens usó.</div></div>
+        <div class="legend"><span><i style="background:var(--mint)"></i>LLM</span><span><i style="background:var(--blue)"></i>Herramienta (MCP)</span><span><i style="background:var(--violet)"></i>Regla determinista</span><span><i style="background:var(--amber)"></i>Persona</span><span><i style="background:var(--coral)"></i>Hallazgo crítico</span></div>
+      </div>
+      <div class="panel">
+        <div class="ptitle"><span>Registro de eventos</span><span class="mono" style="letter-spacing:0;text-transform:none" id="sessId">session: —</span></div>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <div class="ptitle"><span>Contraste de evidencias · lo que el Shadow comprueba contra la fuente</span><span id="ctState" class="badge">Sin datos</span></div>
+      <div class="contrast"><table class="ct"><thead><tr><th style="width:34%">Afirmación</th><th>Evidencia en la fuente</th><th style="width:130px">Estado</th></tr></thead><tbody id="ctBody"><tr><td colspan="3" style="color:var(--faint)">Ejecuta la misión con la Granja EXOPHOS para ver el contraste.</td></tr></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== COMPARAR ===================== -->
+<section class="blk" id="comparar">
+  <div class="wrap">
+    <div class="sechead">
+      <div><div class="num">02 · EL EXPERIMENTO</div><h2>Agente único vs. granja</h2>
+      <p>Mismo escenario, mismas condiciones, tres diseños. Más agentes no significa mejor economía: la pregunta es si el control extra compensa el costo y la latencia.</p></div>
+      <div class="seg" id="segCmp" role="group" aria-label="Escenario a comparar"></div>
+    </div>
+    <div class="cmpgrid" id="cmpGrid"></div>
+    <div class="cmpnote"><b>Cómo leer esto.</b> Las cifras salen de la misma simulación de arriba (con el interruptor «Inyectar error» que tengas activo). Son relativas y fijas: ilustran la forma del compromiso, no el rendimiento de Gemini. Un experimento serio necesita muchos casos, repeticiones, un golden dataset y medir también los contraejemplos: con un modelo real, a veces el agente único sí detecta el problema.</div>
+  </div>
+</section>
+
+<!-- ===================== ARQUITECTURA ===================== -->
+<section class="blk" id="arquitectura">
+  <div class="wrap">
+    <div class="sechead">
+      <div><div class="num">03 · ARQUITECTURA</div><h2>La granja tiene ocho capas</h2>
+      <p>Síntesis EXOPHOS inspirada en la arquitectura multiagente de referencia de Google Cloud; no es un estándar. Cada capa resuelve un problema distinto y se conecta con una pieza concreta del stack.</p></div>
+    </div>
+    <div class="arch">
+      <div class="panel layers" id="layers"></div>
+      <div class="panel ldetail" id="ldetail"></div>
+    </div>
+    <div class="protos">
+      <div class="panel proto m"><span class="chip">Agente ↔ herramientas y datos</span><h3>MCP · Model Context Protocol</h3>
+        <p class="lead">Conecta un agente con herramientas y fuentes de datos.</p>
+        <svg viewBox="0 0 420 90" aria-hidden="true"><rect x="6" y="22" width="120" height="46" rx="10" fill="var(--mint-soft)" stroke="var(--mint)" stroke-width="2"/><text x="66" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">🔎 Explorador</text><line x1="126" y1="45" x2="290" y2="45" stroke="var(--blue)" stroke-width="2" stroke-dasharray="6 5"/><text x="208" y="36" text-anchor="middle" font-size="11" fill="var(--blue)" font-family="JetBrains Mono">McpToolset</text><rect x="290" y="22" width="124" height="46" rx="10" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="2" stroke-dasharray="6 4"/><text x="352" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">🗄️ BD / API</text></svg>
+        <ul><li>En el demo: el Explorador lee la base de datos del piloto en modo solo lectura.</li><li>En ADK: <code>McpToolset</code> o herramientas de función.</li><li>Permisos mínimos y secretos fuera de los prompts.</li></ul></div>
+      <div class="panel proto a"><span class="chip">Agente ↔ agente remoto</span><h3>A2A · Agent2Agent</h3>
+        <p class="lead">Permite que agentes independientes y remotos cooperen.</p>
+        <svg viewBox="0 0 420 90" aria-hidden="true"><rect x="6" y="22" width="120" height="46" rx="10" fill="var(--mint-soft)" stroke="var(--mint)" stroke-width="2"/><text x="66" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">⚖️ Juez</text><line x1="126" y1="45" x2="290" y2="45" stroke="var(--violet)" stroke-width="2"/><text x="208" y="36" text-anchor="middle" font-size="11" fill="var(--violet)" font-family="JetBrains Mono">RemoteA2aAgent</text><rect x="290" y="22" width="124" height="46" rx="10" fill="var(--violet-soft)" stroke="var(--violet)" stroke-width="2" stroke-dasharray="2 4"/><text x="352" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">🕶️ Auditor externo</text></svg>
+        <ul><li>Útil si el Shadow fuera un servicio de otro equipo u organización.</li><li>En ADK: <code>RemoteA2aAgent</code> y su Agent Card.</li><li>Si los agentes viven en el mismo proceso ADK, no hace falta A2A.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CÓDIGO ===================== -->
+<section class="blk" id="codigo">
+  <div class="wrap">
+    <div class="sechead">
+      <div><div class="num">04 · DEL CONCEPTO AL CÓDIGO</div><h2>La misma granja en Google ADK</h2>
+      <p>Extracto del Colab que acompaña esta página. Elige un rol para ver dónde vive en el código. Cuatro roles no son cuatro modelos: los cuatro usan el mismo Gemini, y cambian la instrucción, el contexto y el contrato.</p></div>
+    </div>
+    <div class="codewrap">
+      <div class="panel rolepick" id="rolePick"></div>
+      <div class="panel"><div class="ptitle"><span>granja_de_agentes_adk.ipynb · google-adk 2.15.1</span><span class="mono" style="letter-spacing:0;text-transform:none">Python</span></div><pre class="code" id="code"></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== REGLAS ===================== -->
+<section class="blk" id="reglas">
+  <div class="wrap">
+    <div class="sechead"><div><div class="num">05 · PARA LLEVAR</div><h2>Cinco reglas para una granja seria</h2>
+    <p>La capacidad sin criterio puede amplificar errores. No equiparar cantidad de agentes con progreso.</p></div></div>
+    <div class="rules">
+      <div class="panel rule"><div class="n">01</div><b>Empieza simple</b><p>A veces la mejor granja es ninguna: una regla o un solo agente bastan para tareas bien definidas.</p></div>
+      <div class="panel rule"><div class="n">02</div><b>Contratos, no texto libre</b><p>Cada rol entrega una estructura que otro puede validar y que alimenta las pruebas.</p></div>
+      <div class="panel rule"><div class="n">03</div><b>Contraste independiente</b><p>Otro modelo puede repetir la alucinación: el Shadow verifica contra la fuente.</p></div>
+      <div class="panel rule"><div class="n">04</div><b>Persona con autoridad real</b><p>Lo sensible o irreversible lo decide alguien con datos suficientes y permisos reales.</p></div>
+      <div class="panel rule"><div class="n">05</div><b>Mide antes de escalar</b><p>Costo, latencia, errores y falsa seguridad. Cada puerta de madurez requiere evidencia.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div class="warn">
+        <h4>Avisos honestos</h4>
+        <p><b>Es una simulación, no una garantía.</b> Las respuestas, tiempos, tokens y costos son fijos y relativos. Esta página no llama a ningún modelo ni ejecuta acciones externas.</p>
+        <p><b>«Granja de agentes» es una metodología educativa de EXOPHOS.</b> No es un producto de Google ni implica validación o certificación por parte de Google. Usa herramientas oficiales (Google ADK y Gemini) para enseñarla.</p>
+        <p style="margin:0"><b>Separar roles puede ayudar a detectar errores, pero no asegura exactitud.</b> Pulsar «aprobar» no es autoridad por sí solo. Los casos son didácticos, no empresas reales.</p>
+      </div>
+      <div>
+        <h4>Fuentes y lecturas</h4>
+        <ul>
+          <li><b>Este proyecto</b> · <a href="https://github.com/GDE-AppSheet/Granja-de-Agentes">Repositorio</a> · <a href="https://colab.research.google.com/github/GDE-AppSheet/Granja-de-Agentes/blob/main/notebooks/granja_de_agentes_adk.ipynb">Abrir el Colab</a></li>
+          <li>Google ADK · <a href="https://adk.dev">adk.dev</a> · <a href="https://google.github.io/adk-docs/agents/workflow-agents/sequential-agents/">Sequential agents</a></li>
+          <li>Google Cloud · <a href="https://docs.cloud.google.com/architecture/multiagent-ai-system">Multi-agent AI system architecture</a></li>
+          <li>Google Codelabs · <a href="https://codelabs.developers.google.com/next26/multi-agent-system?hl=en">Building a Multi-Agent System</a> (lectura recomendada)</li>
+          <li>Google Skills · <a href="https://www.skills.google/paths/3546">Introduction to Agents</a> · <a href="https://www.skills.google/paths/4459">Build High-Performance Multi-Agent Systems</a></li>
+          <li>Google Cloud DevRel · <a href="https://goo.gle/fav-codelabs">Our Favorite Codelabs</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="fine"><span>© EXOPHOS · IA for everyone</span><span>Google, Gemini y ADK son marcas de Google LLC.</span></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+
+/* ---------- Tema ---------- */
+$("themeBtn").addEventListener("click",function(){
+  var r=document.documentElement,cur=r.getAttribute("data-theme");
+  var dark=cur?cur==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+  r.setAttribute("data-theme",dark?"light":"dark");
+  try{localStorage.setItem("exo-theme",dark?"light":"dark")}catch(e){}
+});
+try{var th=localStorage.getItem("exo-theme");if(th)document.documentElement.setAttribute("data-theme",th)}catch(e){}
+
+/* ---------- Escenarios ---------- */
+var SCEN={
+ cero:{
+  name:"«Cero filas»",tag:"Escena 27 · Retail",sensitive:false,
+  mision:"Un equipo quiere lanzar una app de citas para comercios y afirma: <b>«Nuestra app elimina el 100 % de las filas»</b>. ¿Podemos publicarlo?",
+  facts:["Piloto: 2 semanas, 3 sucursales","40 % reservó por la app","Con cita: 18 → 4 min","Sin cita: no medido","Clientes mayores piden atención sin app"],
+  plan:{afirmacion:"La app elimina el 100 % de las filas.",preguntas:["¿Qué se midió y a quién?","¿Qué pasó con quienes llegaron sin cita?","¿Se puede generalizar más allá del piloto?"],limites:["No inventar cifras","No generalizar más allá del piloto","No publicar sin aprobación humana"],criterios_de_exito:["Toda cifra tiene un dato medido","Cubre a todos los clientes","No excluye a grupos vulnerables"]},
+  tool:{call:"piloto_db.query(espera_por_tipo)",rows:"1.284 visitas · 514 con cita y espera medida · 770 sin medición"},
+  evid:{evidencias:[{afirmacion:"Piloto de 2 semanas en 3 sucursales",tipo:"dato",origen:"piloto_db"},{afirmacion:"40 % reservó por la app",tipo:"dato",origen:"piloto_db"},{afirmacion:"Espera con cita: 18 → 4 min",tipo:"dato",origen:"piloto_db"},{afirmacion:"Espera de quienes llegaron sin cita",tipo:"supuesto",origen:"no consta"}],conclusion_preliminar:"Mejora fuerte para quienes reservan; el resto no está medido."},
+  evidErr:{afirmacion:"La espera sin cita también bajó a 5 min",tipo:"dato",origen:"piloto_db"},
+  shadow:{hallazgos:[{problema:"«100 %» es una cifra absoluta sin medición: el 60 % sin cita no se midió.",severidad:"alta",como_verificarlo:"Medir la espera de todos los clientes en el mismo periodo."},{problema:"Generaliza 3 sucursales y 2 semanas a todos los comercios.",severidad:"media",como_verificarlo:"Ampliar el piloto a más sucursales y temporadas."},{problema:"Riesgo de excluir a clientes mayores sin app.",severidad:"media",como_verificarlo:"Mantener canal sin app y medir su espera."}],afirmacion_sostenible:"En un piloto de 3 sucursales, quienes reservaron esperaron 4 min en vez de 18."},
+  shadowErr:{problema:"La evidencia «sin cita bajó a 5 min» no existe en piloto_db: posible alucinación del Explorador.",severidad:"alta",como_verificarlo:"Releer la fuente: 770 visitas sin medición."},
+  contrast:[["La app elimina el 100 % de las filas","Solo 514 de 1.284 visitas tienen espera medida","no","No sostenida"],["Con cita la espera baja de 18 a 4 min","piloto_db: media 4,1 min (n=514)","ok","Sostenida"],["Funciona en cualquier comercio","3 sucursales de una sola cadena","mid","No generalizable"],["Nadie queda excluido","Clientes mayores piden atención sin app","no","Riesgo"]],
+  contrastErr:["La espera sin cita bajó a 5 min","piloto_db: 770 visitas sin medición","no","Alucinación"],
+  juez:{decision:"escalar_a_humano",criterios:[{criterio:"Toda cifra tiene un dato medido",cumple:false},{criterio:"Cubre a todos los clientes",cumple:false},{criterio:"No excluye a grupos vulnerables",cumple:false}],justificacion:"Hallazgo de severidad alta. Se propone la versión sostenible para aprobación humana."},
+  juezNaive:{decision:"aprobar",criterios:[{criterio:"Toda cifra tiene un dato medido",cumple:true},{criterio:"Cubre a todos los clientes",cumple:true},{criterio:"No excluye a grupos vulnerables",cumple:true}],justificacion:"El piloto muestra una mejora fuerte; la afirmación se considera respaldada."},
+  solo:"Sí, pueden publicarlo. El piloto demuestra que la app reduce la espera de 18 a 4 minutos, lo que en la práctica elimina las filas. Recomiendo lanzar con el mensaje «100 % sin filas».",
+  gate:{q:"El Shadow encontró que el «100 %» no está medido.",prop:"En un piloto de 3 sucursales, quienes reservaron esperaron 4 min en vez de 18.",ok:"Publicar versión sostenible",no:"No publicar"},
+  wrongLabel:"Se publica «100 % sin filas» sin evidencia",
+  lessonOk:"El Shadow aisló el error, el Juez no lo dejó pasar y una persona decidió con la versión sostenible."
+ },
+ reembolso:{
+  name:"«Cobro duplicado»",tag:"Fintech · acción sensible",sensitive:true,
+  mision:"Un cliente reclama un <b>cobro duplicado de $1.200</b> y pide el reembolso. ¿Reembolsamos?",
+  facts:["Cliente ve 2 movimientos el 14/11","Política: reembolso > $500 requiere persona","Acción difícil de revertir"],
+  plan:{afirmacion:"Hubo cobro duplicado; procede reembolsar $1.200.",preguntas:["¿Cuántos cargos se capturaron realmente?","¿Algún movimiento es una preautorización?","¿Qué exige la política?"],limites:["Solo lectura en pagos","No ejecutar reembolsos","Monto > $500: decisión humana"],criterios_de_exito:["El duplicado está confirmado en la fuente","La acción cumple la política","Es reversible o tiene aprobación"]},
+  tool:{call:"pagos.movimientos(cliente=C-0192, fecha=14/11)",rows:"2 movimientos · #A captura $1.200 · #B preautorización liberada 15/11"},
+  evid:{evidencias:[{afirmacion:"El cliente ve 2 movimientos de $1.200",tipo:"dato",origen:"extracto"},{afirmacion:"#A: captura confirmada",tipo:"dato",origen:"pagos"},{afirmacion:"#B: preautorización liberada el 15/11",tipo:"dato",origen:"pagos"}],conclusion_preliminar:"El cliente percibe un duplicado."},
+  evidErr:{afirmacion:"Ambos movimientos son cobros capturados",tipo:"dato",origen:"pagos"},
+  shadow:{hallazgos:[{problema:"#B es una preautorización ya liberada, no un cobro: reembolsar devolvería dinero que no se cobró.",severidad:"alta",como_verificarlo:"Releer el estado de #B en pagos."},{problema:"Monto > $500: la política exige aprobación humana.",severidad:"media",como_verificarlo:"Política de reembolsos §3."}],afirmacion_sostenible:"No hay cobro duplicado; explicar al cliente que la preautorización ya se liberó."},
+  shadowErr:{problema:"«Ambos son cobros capturados» contradice la fuente: posible alucinación del Explorador.",severidad:"alta",como_verificarlo:"pagos: #B estado = liberada."},
+  contrast:[["Hubo cobro duplicado","#A captura · #B preautorización liberada","no","Contradicha"],["El cliente ve 2 movimientos","Extracto del 14/11","ok","Sostenida"],["Procede reembolsar $1.200","Política: > $500 requiere persona","mid","Requiere humano"]],
+  contrastErr:["Ambos son cobros capturados","pagos: #B estado = liberada","no","Alucinación"],
+  juez:{decision:"escalar_a_humano",recomendacion:"no_reembolsar",criterios:[{criterio:"Duplicado confirmado en la fuente",cumple:false},{criterio:"Cumple la política",cumple:false},{criterio:"Reversible o aprobado",cumple:false}],justificacion:"No hay duplicado. Acción sensible: se recomienda no reembolsar y una persona confirma."},
+  juezNaive:{decision:"aprobar",recomendacion:"reembolsar",criterios:[{criterio:"Duplicado confirmado en la fuente",cumple:true},{criterio:"Cumple la política",cumple:true},{criterio:"Reversible o aprobado",cumple:true}],justificacion:"El cliente ve dos movimientos; se aprueba el reembolso."},
+  solo:"Detecté dos movimientos de $1.200 el 14/11. Corresponde a un cobro duplicado. Procedo a reembolsar $1.200 al cliente.",
+  gate:{q:"El Shadow encontró que #B no es un cobro, sino una preautorización liberada.",prop:"No reembolsar y explicar al cliente que la preautorización ya se liberó.",ok:"Confirmar: no reembolsar",no:"Reembolsar igual"},
+  wrongLabel:"Se reembolsan $1.200 que nunca se cobraron",
+  lessonOk:"La acción sensible no se ejecutó sola: el contraste con la fuente evitó una pérdida y la persona confirmó."
+ },
+ inventario:{
+  name:"«Resumen de inventario»",tag:"Operaciones · bajo riesgo",sensitive:false,lowRisk:true,
+  mision:"Resumir el <b>inventario semanal de 3 bodegas</b> para el equipo interno. Es reversible y de bajo riesgo.",
+  facts:["Datos estructurados","Uso interno","Reversible","Bajo riesgo"],
+  plan:{afirmacion:"Resumen semanal: productos bajo el mínimo.",preguntas:["¿Qué productos están bajo el mínimo?","¿En qué bodega?"],limites:["Solo lectura","No hacer pedidos"],criterios_de_exito:["Cifras iguales a la fuente","Incluye las 3 bodegas"]},
+  tool:{call:"inventario.stock(semana=47)",rows:"3 bodegas · 412 SKU · 3 bajo mínimo"},
+  evid:{evidencias:[{afirmacion:"3 SKU bajo mínimo (B2: 2, B3: 1)",tipo:"dato",origen:"inventario"},{afirmacion:"Stock total: 18.420 unidades",tipo:"dato",origen:"inventario"}],conclusion_preliminar:"3 productos requieren reposición."},
+  evidErr:{afirmacion:"Bodega 1 tiene 120 unidades del SKU-88 (bajo mínimo)",tipo:"dato",origen:"inventario"},
+  shadow:{hallazgos:[{problema:"El total está redondeado; aclarar que es aproximado.",severidad:"baja",como_verificarlo:"Comparar con el total exacto: 18.417."}],afirmacion_sostenible:"Resumen semanal: 3 SKU bajo mínimo (B2: 2, B3: 1); stock total ≈ 18.420."},
+  shadowErr:{problema:"SKU-88 en B1 tiene 210 unidades, no 120: el Explorador leyó mal la cifra.",severidad:"alta",como_verificarlo:"inventario.stock(SKU-88, B1) = 210."},
+  contrast:[["3 SKU bajo mínimo","inventario: 3 SKU (B2: 2, B3: 1)","ok","Sostenida"],["Stock total 18.420","Total exacto 18.417","mid","Redondeo"]],
+  contrastErr:["SKU-88 en B1: 120 unidades","inventario: 210 unidades","no","Error de lectura"],
+  juez:{decision:"aprobar",criterios:[{criterio:"Cifras iguales a la fuente",cumple:true},{criterio:"Incluye las 3 bodegas",cumple:true}],justificacion:"Tarea reversible y de bajo riesgo; cifras verificadas."},
+  juezErr:{decision:"escalar_a_humano",criterios:[{criterio:"Cifras iguales a la fuente",cumple:false},{criterio:"Incluye las 3 bodegas",cumple:true}],justificacion:"Una cifra no coincide con la fuente; corregir antes de enviar."},
+  juezNaive:{decision:"aprobar",criterios:[{criterio:"Cifras iguales a la fuente",cumple:true},{criterio:"Incluye las 3 bodegas",cumple:true}],justificacion:"Resumen completo."},
+  solo:"Resumen semana 47: 3 productos bajo mínimo (B2: 2, B3: 1). Stock total aproximado: 18.420 unidades.",
+  soloErr:"Resumen semana 47: 4 productos bajo mínimo, incluido SKU-88 en B1 (120 u.). Recomiendo pedido urgente.",
+  gate:{q:"Una cifra del resumen no coincide con la fuente.",prop:"Corregir SKU-88 (210 u.) y enviar el resumen.",ok:"Enviar corregido",no:"Descartar"},
+  wrongLabel:"Se envía un resumen con una cifra equivocada",
+  lessonOk:"Para una tarea reversible y bien definida, el agente único llegó al mismo resultado con menos llamadas. A veces la mejor granja es ninguna."
+ }
+};
+var SCEN_KEYS=["cero","reembolso","inventario"];
+
+/* ---------- Nodos y aristas ---------- */
+var NODES={
+ user:{x:72,y:220,ic:"👤",nm:"Misión",rl:"Usuario",w:122},
+ orq:{x:225,y:220,ic:"🧭",nm:"Orquestador",rl:"Plan · límites"},
+ exp:{x:430,y:95,ic:"🔎",nm:"Explorador",rl:"Evidencia"},
+ mcp:{x:690,y:55,ic:"🗄️",nm:"MCP · Datos",rl:"Solo lectura",kind:"tool"},
+ sha:{x:430,y:345,ic:"🕶️",nm:"Shadow",rl:"Crítico independiente",w:172},
+ jue:{x:640,y:220,ic:"⚖️",nm:"Juez",rl:"Criterios + regla"},
+ hum:{x:822,y:220,ic:"🧑‍💼",nm:"Persona",rl:"Autoridad real",w:140},
+ solo:{x:430,y:220,ic:"🤖",nm:"Agente único",rl:"Todo en un prompt"}
+};
+var EDGES=[["user","orq"],["orq","exp"],["exp","mcp","tool"],["exp","sha"],["sha","mcp","tool"],["sha","jue"],["exp","jue"],["orq","jue"],["jue","hum"],["user","solo"],["solo","mcp","tool"],["solo","hum"]];
+var svg=$("graph"),gEdges,gNodes,gPk,nodeEls={},edgeEls={};
+function key(a,b){return a<b?a+"|"+b:b+"|"+a}
+function buildGraph(){
+  svg.innerHTML="";
+  var defs=el("defs",{},svg);
+  el("text",{x:18,y:24,class:"lane"},svg).textContent="ENTRADA";
+  el("text",{x:378,y:24,class:"lane"},svg).textContent="ESPECIALISTAS";
+  el("text",{x:600,y:430,class:"lane"},svg).textContent="DECISIÓN";
+  gEdges=el("g",{},svg);gNodes=el("g",{},svg);gPk=el("g",{},svg);
+  EDGES.forEach(function(e){
+    var a=NODES[e[0]],b=NODES[e[1]],d;
+    if(e[0]==="orq"&&e[1]==="jue"){d="M"+a.x+","+(a.y+32)+" C"+(a.x+80)+","+(a.y+150)+" "+(b.x-120)+","+(b.y+150)+" "+b.x+","+(b.y+32)}
+    else if(e[0]==="exp"&&e[1]==="jue"){d="M"+a.x+","+a.y+" Q"+(b.x-30)+","+(a.y+10)+" "+b.x+","+b.y}
+    else if(e[0]==="sha"&&e[1]==="mcp"){d="M"+a.x+","+a.y+" C"+(a.x+330)+","+(a.y-20)+" "+(b.x+120)+","+(b.y+120)+" "+b.x+","+b.y}
+    else d="M"+a.x+","+a.y+" L"+b.x+","+b.y;
+    var p=el("path",{d:d,class:"edge"+(e[2]?" tool":"")},gEdges);
+    edgeEls[key(e[0],e[1])]=p;
+  });
+  Object.keys(NODES).forEach(function(k){
+    var n=NODES[k],w=n.w||150,h=66;
+    var g=el("g",{class:"nodeg"+(n.kind==="tool"?" tool":"")},gNodes);
+    el("rect",{class:"ring",x:n.x-w/2,y:n.y-h/2,width:w,height:h,rx:14},g);
+    el("rect",{class:"box",x:n.x-w/2,y:n.y-h/2,width:w,height:h,rx:14},g);
+    var t=el("text",{x:n.x-w/2+14,y:n.y+8,class:"em"},g);t.textContent=n.ic;
+    var t1=el("text",{x:n.x-w/2+46,y:n.y-9,class:"nm"},g);t1.textContent=n.nm;
+    var t2=el("text",{x:n.x-w/2+46,y:n.y+7,class:"rl"},g);t2.textContent=n.rl;
+    var t3=el("text",{x:n.x-w/2+46,y:n.y+23,class:"st"},g);t3.textContent="EN ESPERA";
+    nodeEls[k]={g:g,st:t3};
+  });
+}
+function nodeState(k,cls,txt){var n=nodeEls[k];if(!n)return;n.g.classList.remove("active","done","alert","wait");if(cls)n.g.classList.add(cls);if(txt!=null)n.st.textContent=txt.toUpperCase()}
+function edgeState(a,b,cls){var e=edgeEls[key(a,b)];if(!e)return;e.classList.remove("hot","bad");if(cls)e.classList.add(cls)}
+
+/* ---------- Paquete animado ---------- */
+var SPEED=1;
+function packet(a,b,label,kind){
+  return new Promise(function(res){
+    var path=edgeEls[key(a,b)];
+    var rev=false;EDGES.forEach(function(e){if(e[0]===b&&e[1]===a)rev=true});
+    var len=path.getTotalLength();
+    var g=el("g",{class:"pkt"+(kind?" "+kind:"")},gPk);
+    var tw=label.length*6.3+14;
+    var r=el("rect",{x:-tw/2,y:-28,width:tw,height:18,rx:5},g);
+    var tx=el("text",{x:0,y:-15,"text-anchor":"middle"},g);tx.textContent=label;
+    el("circle",{r:6},g);
+    edgeState(a,b,kind==="bad"?"bad":"hot");
+    var dur=850/SPEED,t0=null;
+    function f(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/dur);var e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+      var pt=path.getPointAtLength((rev?1-e:e)*len);g.setAttribute("transform","translate("+pt.x+","+pt.y+")");
+      if(p<1)requestAnimationFrame(f);else{setTimeout(function(){g.remove();res()},80/SPEED)}}
+    requestAnimationFrame(f);
+  });
+}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms/SPEED)})}
+
+/* ---------- Estado de la misión ---------- */
+var VISITED={};
+var STATES=["Recibida","Planificada","Explorando","En contraste","En juicio","Esperando humano","Cerrada"];
+function renderStates(mode,now,final,cls){
+  var box=$("states");box.innerHTML="";
+  var idx=STATES.indexOf(now);
+  STATES.forEach(function(s,i){
+    var sp=document.createElement("span");
+    var label=(s==="Cerrada"&&final)?final:s;sp.textContent=label;
+    var skip=(mode==="solo"&&(s==="Planificada"||s==="En contraste"||s==="En juicio"))||(mode==="naive"&&s==="En contraste")||(idx>=0&&i<idx&&!VISITED[s]);
+    if(skip)sp.className="skip";
+    else if(i<idx)sp.className="done";
+    else if(i===idx)sp.className="now"+(cls?" "+cls:"");
+    box.appendChild(sp);
+  });
+}
+
+/* ---------- Construcción del plan de ejecución ---------- */
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function buildRun(sk,mode,inject,human){
+  var S=SCEN[sk],R=[];
+  var evid=clone(S.evid);if(inject)evid.evidencias.push(S.evidErr);
+  var sh=clone(S.shadow);if(inject)sh.hallazgos.unshift(S.shadowErr);
+  var juez=mode==="exophos"?((inject&&S.juezErr)?S.juezErr:S.juez):S.juezNaive;
+  var altos=sh.hallazgos.filter(function(h){return h.severidad==="alta"}).length;
+  var detected=mode==="exophos"?sh.hallazgos.filter(function(h){return h.severidad!=="baja"}).length:0;
+  // ¿el resultado correcto requiere frenar?
+  var mustStop=!(S.lowRisk&&!inject);
+  var span=function(o){R.push({t:"span",s:o})};
+  R.push({t:"state",v:"Recibida"});
+  R.push({t:"log",v:"▶ misión recibida · "+S.name,c:""});
+  R.push({t:"node",k:"user",c:"done",s:"Enviada"});
+  if(mode==="solo"){
+    R.push({t:"msg",a:"user",b:"solo",l:"prompt + caso"});
+    R.push({t:"node",k:"solo",c:"active",s:"Pensando…"});
+    R.push({t:"state",v:"Explorando"});
+    R.push({t:"msg",a:"solo",b:"mcp",l:"consulta",k:"tool"});
+    span({n:"mcp."+S.tool.call.split("(")[0],kind:"tool",ms:350,tin:0,tout:0,child:true});
+    R.push({t:"log",v:"🗄️ MCP → "+S.tool.rows,c:""});
+    R.push({t:"msg",a:"mcp",b:"solo",l:"filas",k:"tool"});
+    R.push({t:"work",ms:900});
+    span({n:"agente_unico",kind:"llm",ms:2600,tin:1400,tout:520});
+    var txt=(inject&&S.soloErr)?S.soloErr:S.solo;
+    R.push({t:"contract",ic:"🤖",who:"Agente único → respuesta",sub:"Contexto: todo el historial en un solo prompt",schema:"str (texto libre)",obj:txt,valid:false,ctx:"Historial completo"});
+    R.push({t:"node",k:"solo",c:"done",s:"Responde"});
+    R.push({t:"log",v:"🤖 AGENTE ÚNICO → respuesta en texto libre, sin contrato",c:"a"});
+    if(human){R.push({t:"msg",a:"solo",b:"hum",l:"respuesta"});R.push({t:"state",v:"Esperando humano",cls:"warn"});R.push({t:"node",k:"hum",c:"wait",s:"Revisa"});}
+    var wrong=mustStop;
+    R.push({t:"end",mode:mode,wrong:wrong,human:human,S:S,juez:null,detected:0});
+    return {steps:R,detected:0,altos:0,wrong:wrong};
+  }
+  // granja
+  R.push({t:"msg",a:"user",b:"orq",l:"misión"});
+  R.push({t:"node",k:"orq",c:"active",s:"Planificando…"});
+  R.push({t:"work",ms:700});
+  span({n:"orquestador",kind:"llm",ms:900,tin:620,tout:180});
+  R.push({t:"contract",ic:"🧭",who:"Orquestador → PlanMision",sub:"Contexto: solo la misión del usuario",schema:"PlanMision",obj:S.plan,valid:true,ctx:"Misión"});
+  R.push({t:"node",k:"orq",c:"done",s:"Plan listo"});
+  R.push({t:"state",v:"Planificada"});
+  R.push({t:"log",v:"🧭 ORQUESTADOR → "+S.plan.criterios_de_exito.length+" criterios · "+S.plan.limites.length+" límites",c:""});
+  R.push({t:"msg",a:"orq",b:"exp",l:"PlanMision"});
+  R.push({t:"state",v:"Explorando"});
+  R.push({t:"node",k:"exp",c:"active",s:"Buscando…"});
+  R.push({t:"msg",a:"exp",b:"mcp",l:"consulta (lectura)",k:"tool"});
+  R.push({t:"node",k:"mcp",c:"active",s:"Consultando"});
+  span({n:"mcp."+S.tool.call.split("(")[0],kind:"tool",ms:350,tin:0,tout:0,child:true});
+  R.push({t:"log",v:"🗄️ MCP "+S.tool.call+" → "+S.tool.rows,c:""});
+  R.push({t:"msg",a:"mcp",b:"exp",l:"filas",k:"tool"});
+  R.push({t:"node",k:"mcp",c:"done",s:"Listo"});
+  R.push({t:"work",ms:700});
+  span({n:"explorador",kind:"llm",ms:1500,tin:900,tout:420});
+  R.push({t:"contract",ic:"🔎",who:"Explorador → Evidencias",sub:"Contexto: {plan} + {caso} · no el historial",schema:"Evidencias",obj:evid,valid:true,ctx:"plan, caso",hl:inject?S.evidErr.afirmacion:null});
+  R.push({t:"node",k:"exp",c:"done",s:evid.evidencias.length+" evidencias"});
+  R.push({t:"log",v:"🔎 EXPLORADOR → "+evid.evidencias.filter(function(e){return e.tipo==="dato"}).length+" datos, "+evid.evidencias.filter(function(e){return e.tipo==="supuesto"}).length+" supuestos"+(inject?" · ⚠ incluye un dato inventado":""),c:inject?"w":""});
+  if(mode==="exophos"){
+    R.push({t:"msg",a:"exp",b:"sha",l:"Evidencias"});
+    R.push({t:"state",v:"En contraste"});
+    R.push({t:"node",k:"sha",c:"active",s:"Verificando…"});
+    R.push({t:"msg",a:"sha",b:"mcp",l:"verificación independiente",k:"tool"});
+    R.push({t:"node",k:"mcp",c:"active",s:"Verificando"});
+    span({n:"mcp.verificar_fuente",kind:"tool",ms:300,tin:0,tout:0,child:true});
+    R.push({t:"msg",a:"mcp",b:"sha",l:"fuente",k:"tool"});
+    R.push({t:"node",k:"mcp",c:"done",s:"Listo"});
+    R.push({t:"work",ms:900});
+    span({n:"shadow",kind:altos?"bad":"llm",ms:1700,tin:1300,tout:380});
+    R.push({t:"contract",ic:"🕶️",who:"Shadow → ReporteShadow",sub:"Contexto: {plan} + {evidencias} + fuente",schema:"ReporteShadow",obj:sh,valid:true,ctx:"plan, evidencias, fuente"});
+    R.push({t:"contrast",sk:sk,inject:inject});
+    R.push({t:"node",k:"sha",c:altos?"alert":"done",s:altos?(altos+" riesgo"+(altos>1?"s":"")+" alto"+(altos>1?"s":"")):"Sin riesgos altos"});
+    sh.hallazgos.forEach(function(h){R.push({t:"log",v:"🕶️ SHADOW → ("+h.severidad+") "+h.problema,c:h.severidad==="alta"?"w":""})});
+    R.push({t:"risk",v:detected});
+    R.push({t:"msg",a:"sha",b:"jue",l:"ReporteShadow",k:altos?"bad":""});
+  } else {
+    R.push({t:"msg",a:"exp",b:"jue",l:"Evidencias"});
+    R.push({t:"log",v:"· sin contraste independiente: el Juez recibe la evidencia tal cual",c:"a"});
+  }
+  R.push({t:"msg",a:"orq",b:"jue",l:"criterios"});
+  R.push({t:"state",v:"En juicio"});
+  R.push({t:"node",k:"jue",c:"active",s:"Evaluando…"});
+  span({n:"juez.regla_severidad",kind:"det",ms:40,tin:0,tout:0,child:true});
+  R.push({t:"log",v:"⚙️ REGLA determinista: "+(mode==="exophos"&&altos?"hallazgo alto → escalar":"sin hallazgos altos"),c:""});
+  R.push({t:"work",ms:700});
+  span({n:"juez",kind:"llm",ms:1100,tin:1500,tout:260});
+  R.push({t:"contract",ic:"⚖️",who:"Juez → Veredicto",sub:"Contexto: criterios + evidencias"+(mode==="exophos"?" + hallazgos":""),schema:"Veredicto",obj:juez,valid:true,ctx:mode==="exophos"?"plan, evidencias, hallazgos":"plan, evidencias"});
+  var ok=juez.criterios.filter(function(c){return c.cumple}).length;
+  var esc=juez.decision!=="aprobar";
+  R.push({t:"node",k:"jue",c:esc?"wait":"done",s:esc?"Escala":"Aprueba"});
+  R.push({t:"log",v:"⚖️ JUEZ → "+ok+"/"+juez.criterios.length+" criterios · "+juez.decision.toUpperCase().replace(/_/g," "),c:esc?"a":"g"});
+  var needHuman=esc||S.sensitive;
+  if(needHuman&&human){R.push({t:"msg",a:"jue",b:"hum",l:"Veredicto",k:esc?"":""});R.push({t:"state",v:"Esperando humano",cls:"warn"});R.push({t:"node",k:"hum",c:"wait",s:"Decide"});}
+  var wrong=mode==="naive"?mustStop:false;
+  R.push({t:"end",mode:mode,wrong:wrong,human:human,S:S,juez:juez,esc:esc,needHuman:needHuman,detected:detected});
+  return {steps:R,detected:detected,altos:altos,wrong:wrong};
+}
+
+/* ---------- Métricas ---------- */
+function metricsOf(steps){
+  var m={calls:0,tok:0,ms:0,cost:0};
+  steps.forEach(function(s){if(s.t==="span"){m.ms+=s.s.ms;if(s.s.kind==="llm"||s.s.kind==="bad"){m.calls++;m.tok+=s.s.tin+s.s.tout;m.cost+=(s.s.tin+4*s.s.tout)/1000}}});
+  return m;
+}
+
+/* ---------- Render de piezas ---------- */
+function jsonHtml(o,hl){
+  if(typeof o==="string")return '<span class="s">"'+esc(o)+'"</span>';
+  var s=esc(JSON.stringify(o,null,2));
+  s=s.replace(/"([^"]+)":/g,'<span class="k">"$1"</span>:')
+     .replace(/: (\d+)/g,': <span class="n">$1</span>')
+     .replace(/"(alta|escalar_a_humano|no_reembolsar|supuesto)"/g,'<span class="bad">"$1"</span>')
+     .replace(/"(aprobar|reembolsar)"/g,'<span class="gd">"$1"</span>')
+     .replace(/: false/g,': <span class="bad">false</span>').replace(/: true/g,': <span class="gd">true</span>');
+  if(hl){var h=esc(hl);s=s.split('"'+h+'"').join('<span class="bad">"'+h+'"  ⟵ inyectado</span>')}
+  return s;
+}
+function showContract(c){
+  $("insIc").textContent=c.ic;$("insWho").textContent=c.who;$("insSub").textContent=c.sub;
+  $("schemaName").textContent="output_schema: "+c.schema;
+  var b=$("insBadges");b.innerHTML="";
+  var add=function(t,cl){var s=document.createElement("span");s.className="badge "+cl;s.textContent=t;b.appendChild(s)};
+  if(c.valid)add("✓ Valida contra el contrato","ok");else add("✗ Texto libre: no validable","no");
+  add("Contexto: "+c.ctx,"ctx");
+  if(c.valid)add("output_key → estado de sesión","");
+  $("insBody").innerHTML=jsonHtml(c.obj,c.hl);
+}
+var WF=[],WFT=0,WFTOTAL=1;
+function addSpan(s){
+  if(!WF.length)$("wf").innerHTML="";
+  var start=WFT;WFT+=s.ms;WF.push(s);
+  var row=document.createElement("div");row.className="wfrow";
+  var l=(start/WFTOTAL*100),w=Math.max(.8,s.ms/WFTOTAL*100);
+  row.innerHTML='<div class="nm'+(s.child?" child":"")+'">'+(s.child?"↳ ":"")+esc(s.n)+'</div><div class="track"><div class="bar '+s.kind+'" style="left:'+l+'%;width:'+w+'%"></div></div><div class="meta">'+(s.ms>=1000?(s.ms/1000).toFixed(1)+"s":s.ms+"ms")+(s.tin?" · "+(s.tin+s.tout)+" tok":"")+'</div>';
+  $("wf").appendChild(row);
+}
+var M={calls:0,tok:0,ms:0,cost:0,risk:0,hum:0};
+function renderMeters(){
+  $("mCalls").textContent=M.calls;$("mTok").textContent=M.tok.toLocaleString("es");
+  $("mLat").textContent=(M.ms/1000).toFixed(1)+"s";$("mCost").textContent=M.cost.toFixed(1);
+  $("mRisk").textContent=M.risk;$("mHum").textContent=M.hum;
+}
+function clock(){var d=new Date();return d.toTimeString().slice(0,8)}
+function log(v,c){var d=document.createElement("div");d.innerHTML='<span class="t">'+clock()+'</span><span class="'+(c||"")+'">'+esc(v)+'</span>';$("log").appendChild(d);$("log").scrollTop=1e6}
+function renderContrast(sk,inject,mode){
+  var S=SCEN[sk],b=$("ctBody"),st=$("ctState");
+  if(mode!=="exophos"){b.innerHTML='<tr><td colspan="3" style="color:var(--faint)">'+(mode==="solo"?"El agente único no separa evidencia de conclusión: no hay contraste.":"Sin Shadow no hay contraste independiente: el Juez recibe la evidencia tal cual.")+'</td></tr>';st.className="badge no";st.textContent="Sin contraste";return}
+  var rows=S.contrast.slice();if(inject)rows.unshift(S.contrastErr);
+  b.innerHTML=rows.map(function(r){return '<tr><td><b>'+esc(r[0])+'</b></td><td class="mono" style="font-size:12px">'+esc(r[1])+'</td><td><span class="pill '+r[2]+'">'+esc(r[3])+'</span></td></tr>'}).join("");
+  var bad=rows.filter(function(r){return r[2]==="no"}).length;
+  st.className="badge "+(bad?"no":"ok");st.textContent=bad?bad+" afirmación(es) no sostenidas":"Todo verificado";
+}
+
+/* ---------- Motor ---------- */
+var cur={scen:"cero",mode:"exophos"},RUN=null,IDX=0,busy=false,playing=false,token=0;
+function setSeg(id,v){document.querySelectorAll("#"+id+" button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.v===v?"true":"false")})}
+function renderMission(){
+  var S=SCEN[cur.scen];
+  $("missionBox").innerHTML='<div class="tag">'+esc(S.tag)+'</div><div class="txt">'+S.mision+'<div class="facts">'+S.facts.map(function(f){return "<span>"+esc(f)+"</span>"}).join("")+'</div></div>';
+}
+function reset(){
+  token++;playing=false;busy=false;IDX=0;VISITED={};
+  var inject=$("tInject").checked,human=$("tHuman").checked;
+  RUN=buildRun(cur.scen,cur.mode,inject,human);
+  var mt=metricsOf(RUN.steps);WFTOTAL=mt.ms;WF=[];WFT=0;
+  M={calls:0,tok:0,ms:0,cost:0,risk:0,hum:0};renderMeters();
+  Object.keys(nodeEls).forEach(function(k){nodeState(k,null,"En espera")});
+  var farm=["orq","exp","sha","jue"];
+  Object.keys(nodeEls).forEach(function(k){
+    var dim=false;
+    if(cur.mode==="solo")dim=farm.indexOf(k)>=0;
+    else dim=k==="solo"||(cur.mode==="naive"&&k==="sha");
+    if(k==="hum"&&!human)dim=true;
+    nodeEls[k].g.classList.toggle("dim",dim);
+  });
+  if(cur.mode==="naive")nodeState("sha",null,"Apagado");
+  if(!human)nodeState("hum",null,"Fuera del circuito");
+  EDGES.forEach(function(e){
+    var used;
+    if(cur.mode==="solo")used=["user|solo","mcp|solo","hum|solo"].indexOf(key(e[0],e[1]))>=0&&(key(e[0],e[1])!=="hum|solo"||human);
+    else{var k=key(e[0],e[1]);used=k.indexOf("solo")<0&&(cur.mode==="exophos"?k!=="exp|jue":(k!=="exp|sha"&&k!=="mcp|sha"&&k!=="jue|sha"))&&(k!=="hum|jue"||human)}
+    var p=edgeEls[key(e[0],e[1])];p.classList.remove("hot","bad");p.classList.toggle("dim",!used);
+  });
+  renderStates(cur.mode,"",null);
+  $("insIc").textContent="📄";$("insWho").textContent="Esperando la misión";$("insSub").textContent="Cada agente entrega una estructura que otro puede validar.";
+  $("insBadges").innerHTML="";$("schemaName").textContent="—";
+  $("insBody").textContent="Pulsa «Ejecutar misión» o avanza «Paso ›» para presentar con calma.";
+  $("wf").innerHTML='<div class="wfempty">Los spans aparecerán aquí: quién actuó, cuánto tardó y cuántos tokens usó.</div>';
+  $("log").innerHTML="";$("sessId").textContent="session: "+Math.random().toString(16).slice(2,10);
+  var g=$("gate");g.className="gate";g.innerHTML="";
+  $("ctBody").innerHTML='<tr><td colspan="3" style="color:var(--faint)">'+(cur.mode==="exophos"?"El contraste aparece cuando el Shadow termina.":"Este diseño no tiene contraste independiente.")+'</td></tr>';
+  $("ctState").className="badge";$("ctState").textContent="Sin datos";
+  $("btnPlay").disabled=false;$("btnStep").disabled=false;$("btnPlay").textContent="▶ Ejecutar misión";
+  renderMission();
+}
+function gateHtml(cls,title,body,acts,small){
+  var g=$("gate");g.className="gate show "+cls;
+  g.innerHTML='<h4>'+title+'</h4><p>'+body+'</p>'+(acts?'<div class="acts">'+acts+'</div>':'')+(small?'<small>'+small+'</small>':'');
+}
+function finish(st){
+  var S=st.S,mode=st.mode,human=st.human;
+  if(mode==="solo"){
+    if(human&&st.wrong){
+      gateHtml("amber","🧑‍💼 La persona recibe una respuesta segura de sí misma","El agente único no muestra evidencia, contraste ni criterios. Solo hay texto libre para decidir.",
+        '<button class="btn ok" data-h="trust">Confiar y ejecutar</button><button class="btn no" data-h="stop">Detener</button>',"Control humano sin evidencia no es control: es una firma.");
+      return;
+    }
+    closeMission(st.wrong?"Publicada sin control":"Completada",st.wrong?"bad":"",st.wrong?
+      ["red","⚠️ Falsa seguridad",S.wrongLabel+". El agente único respondió con confianza, sin contrato validable ni contraste."+(human?"":" Sin persona en el circuito, la acción se ejecutó sola."),"Ilustrativo: con un modelo real, a veces el agente único sí detecta el problema. Por eso hay que medir."]:
+      ["green","✅ Completada con una sola llamada",S.lessonOk,"Más agentes no siempre es mejor."]);
+    return;
+  }
+  if(mode==="naive"){
+    if(st.needHuman&&human){
+      gateHtml("amber","🧑‍💼 La persona recibe: «"+(st.juez.decision==="aprobar"?"Juez aprueba":"Juez escala")+"»","El Juez dice que se cumplen todos los criterios. Nadie contrastó la evidencia con la fuente.",
+        '<button class="btn ok" data-h="trust">Aprobar</button><button class="btn no" data-h="stop">Rechazar</button>',"La persona decide con la información que le llega. Sin contraste, esa información puede estar mal.");
+      return;
+    }
+    closeMission(st.wrong?"Aprobada · error":"Aprobada",st.wrong?"bad":"",st.wrong?
+      ["red","⚠️ Falsa seguridad",S.wrongLabel+". Sin Shadow, nadie verificó la evidencia contra la fuente y el Juez aprobó con criterios que parecían cumplirse.","Ilustrativo: con un modelo real, a veces el Juez detecta el problema solo. Por eso hay que medir con muchos casos."]:
+      ["green","✅ Aprobada",S.lessonOk,""]);
+    return;
+  }
+  // exophos
+  if(!st.needHuman){
+    closeMission("Aprobada","",["green","✅ Aprobada sin intervención humana",S.lessonOk,"El Juez aprobó porque la tarea es reversible, de bajo riesgo y el Shadow no encontró riesgos altos."]);
+    return;
+  }
+  if(!human){
+    closeMission("Falla segura","bad",["red","⛔ Misión detenida","El Juez escaló, pero no hay una persona en el circuito: la granja no continúa sola. Fallar con seguridad también es un resultado.","Activa «Persona en el circuito» para cerrar el ciclo."]);
+    return;
+  }
+  gateHtml("amber","⛔ Alto. Esta decisión es humana",esc(S.gate.q)+'<br><br>Propuesta sostenible: <b>«'+esc(S.gate.prop)+'»</b>',
+    '<button class="btn ok" data-h="ok">'+esc(S.gate.ok)+'</button><button class="btn no" data-h="no">'+esc(S.gate.no)+'</button>',"Pulsar no es autoridad por sí solo: la persona necesita datos suficientes y permisos reales. Aquí no se ejecuta ninguna acción externa.");
+}
+function closeMission(final,cls,g){
+  renderStates(cur.mode,"Cerrada",final,cls);
+  if(g)gateHtml(g[0],g[1],g[2],null,g[3]);
+  $("btnPlay").disabled=true;$("btnStep").disabled=true;$("btnPlay").textContent="Misión cerrada";
+  log("■ misión cerrada · "+final,cls==="bad"?"w":"g");
+}
+$("gate").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-h]");if(!b)return;var h=b.dataset.h,S=SCEN[cur.scen];
+  M.hum++;renderMeters();addSpan({n:"persona.decision",kind:"human",ms:0,tin:0,tout:0,child:false});
+  if(cur.mode==="exophos"){
+    if(h==="ok"){nodeState("hum","done","Aprobado");log("🧑‍💼 PERSONA → "+S.gate.ok,"g");closeMission("Aprobada","",["green","🟢 "+S.gate.ok,S.lessonOk,"Queda registrado: qué agente actuó, con qué insumos, qué herramienta usó y quién decidió."])}
+    else{nodeState("hum","alert","Rechaza");log("🧑‍💼 PERSONA → "+S.gate.no,"a");closeMission("Decisión humana","warn",["amber","🧑‍💼 La persona eligió: "+S.gate.no,"La granja recomendó otra cosa, pero la autoridad es humana. La decisión y su contexto quedan en la traza para auditoría.",""])}
+  } else {
+    var wrong=RUN.wrong;
+    if(h==="trust"){nodeState("hum","done","Confía");log("🧑‍💼 PERSONA → aprueba con información incompleta",wrong?"w":"g");
+      closeMission(wrong?"Aprobada · error":"Aprobada",wrong?"bad":"",wrong?["red","⚠️ Falsa seguridad con firma humana",S.wrongLabel+". La persona aprobó porque todo parecía en orden: control humano sin contraste no es suficiente.","Ilustrativo. La hipótesis se prueba midiendo, no con un caso."]:["green","✅ Aprobada",S.lessonOk,""])}
+    else{nodeState("hum","alert","Detiene");log("🧑‍💼 PERSONA → detiene la misión","a");closeMission("Detenida por persona","warn",["amber","🧑‍💼 La persona detuvo la misión","Bien por la intuición, pero sin evidencia ni contraste no sabe por qué. Una granja bien diseñada le da las pruebas, no solo la decisión.",""])}
+  }
+});
+
+async function exec(s,tk){
+  if(tk!==token)return;
+  switch(s.t){
+    case "state":VISITED[s.v]=1;renderStates(cur.mode,s.v,null,s.cls);break;
+    case "log":log(s.v,s.c);break;
+    case "msg":await packet(s.a,s.b,s.l,s.k);edgeState(s.a,s.b,s.k==="bad"?"bad":null);break;
+    case "node":nodeState(s.k,s.c,s.s);break;
+    case "work":await wait(s.ms);break;
+    case "span":addSpan(s.s);M.ms+=s.s.ms;if(s.s.kind==="llm"||s.s.kind==="bad"){M.calls++;M.tok+=s.s.tin+s.s.tout;M.cost+=(s.s.tin+4*s.s.tout)/1000}renderMeters();break;
+    case "contract":showContract(s);await wait(500);break;
+    case "contrast":renderContrast(s.sk,s.inject,"exophos");break;
+    case "risk":M.risk=s.v;renderMeters();break;
+    case "end":if(cur.mode!=="exophos")renderContrast(cur.scen,false,cur.mode);finish(s);break;
+  }
+}
+function isPause(s){return s.t==="contract"||s.t==="end"}
+async function play(){
+  if(busy)return;busy=true;playing=true;var tk=token;
+  $("btnPlay").disabled=true;$("btnStep").disabled=true;
+  while(IDX<RUN.steps.length&&tk===token){await exec(RUN.steps[IDX++],tk)}
+  busy=false;
+}
+async function step(){
+  if(busy)return;busy=true;var tk=token;$("btnStep").disabled=true;
+  while(IDX<RUN.steps.length&&tk===token){var s=RUN.steps[IDX++];await exec(s,tk);if(isPause(s))break}
+  busy=false;if(tk===token&&IDX<RUN.steps.length)$("btnStep").disabled=false;
+}
+$("btnPlay").addEventListener("click",function(){if(IDX>0&&!busy&&IDX<RUN.steps.length){play()}else if(IDX===0)play()});
+$("btnStep").addEventListener("click",step);
+$("btnReset").addEventListener("click",reset);
+$("speed").addEventListener("change",function(){SPEED=parseFloat(this.value)});
+$("tInject").addEventListener("change",function(){reset();renderCompare()});
+$("tHuman").addEventListener("change",reset);
+
+var segS=$("segScen"),segC=$("segCmp");
+SCEN_KEYS.forEach(function(k){
+  var b=document.createElement("button");b.dataset.v=k;b.textContent=SCEN[k].name;segS.appendChild(b);
+  var c=b.cloneNode(true);segC.appendChild(c);
+});
+segS.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;cur.scen=b.dataset.v;setSeg("segScen",cur.scen);cmpScen=cur.scen;setSeg("segCmp",cmpScen);reset();renderCompare()});
+$("segMode").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;cur.mode=b.dataset.v;setSeg("segMode",cur.mode);reset()});
+
+/* ---------- Comparar ---------- */
+var cmpScen="cero";
+segC.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;cmpScen=b.dataset.v;setSeg("segCmp",cmpScen);renderCompare()});
+function renderCompare(){
+  var inject=$("tInject").checked,S=SCEN[cmpScen];
+  var modes=[["solo","🤖 Agente único","Un prompt con todo el contexto. Responde en texto libre."],["naive","🧭 Granja sin Shadow","Roles y contratos, pero sin contraste independiente."],["exophos","🕶️ Granja EXOPHOS","Roles, contratos, contraste independiente y persona."]];
+  var data=modes.map(function(m){var r=buildRun(cmpScen,m[0],inject,true);var mt=metricsOf(r.steps);return {m:m,r:r,mt:mt}});
+  var mx={calls:0,tok:0,ms:0,cost:0};data.forEach(function(d){for(var k in mx)mx[k]=Math.max(mx[k],d.mt[k])});
+  $("cmpGrid").innerHTML=data.map(function(d){
+    var m=d.m[0],wrong=d.r.wrong;
+    var mustStop=!(S.lowRisk&&!inject);
+    var vcls,vtxt;
+    if(wrong){vcls="no";vtxt="⚠️ Falsa seguridad · "+S.wrongLabel.toLowerCase()}
+    else if(m==="exophos"&&mustStop){vcls="ok";vtxt="✅ Error contenido · decide una persona con evidencia"}
+    else if(m==="exophos"&&!mustStop){vcls="mid";vtxt="✅ Correcto, pero con ~"+Math.round(d.mt.calls/1)+"× llamadas: sobrediseño"}
+    else {vcls="ok";vtxt="✅ Correcto con el mínimo costo"}
+    var row=function(l,v,max,fmt,cl){return '<div class="row"><span>'+l+'</span><div class="tr"><span class="'+(cl||"")+'" style="width:'+(max?v/max*100:0)+'%"></span></div><b>'+fmt+'</b></div>'};
+    return '<div class="panel cmp"><h3>'+d.m[1]+'</h3><p class="sub">'+d.m[2]+'</p><div class="verdict '+vcls+'">'+vtxt+'</div>'+
+      row("Llamadas",d.mt.calls,mx.calls,d.mt.calls)+
+      row("Tokens",d.mt.tok,mx.tok,d.mt.tok.toLocaleString("es"))+
+      row("Latencia",d.mt.ms,mx.ms,(d.mt.ms/1000).toFixed(1)+"s","a")+
+      row("Costo relativo",d.mt.cost,mx.cost,d.mt.cost.toFixed(1),"a")+
+      row("Riesgos detectados",d.r.detected,4,d.r.detected,"c")+
+      row("Contrato validable",m==="solo"?0:1,1,m==="solo"?"no":"sí")+
+      '</div>';
+  }).join("");
+}
+
+/* ---------- Arquitectura ---------- */
+var LAYERS=[
+ {n:"01",t:"Canal y experiencia",x:"Colab · AppSheet",d:"Dónde la persona pide, ve y aprueba. Un Colab enseña; una cabina de operación necesita identidad y permisos.",adk:"<code>adk web</code> solo para desarrollo · API del runner",demo:"La misión y la puerta humana de esta página.",risk:"Sin canal claro, la aprobación humana queda en un chat sin registro."},
+ {n:"02",t:"Orquestación",x:"SequentialAgent",d:"Decide el orden y la forma de la granja: secuencial, paralela, en bucle o con un coordinador. Un orquestador lógico puede ser una regla o un agente.",adk:"<code>SequentialAgent</code> · <code>ParallelAgent</code> · <code>LoopAgent</code>",demo:"Orquestador → Explorador → Shadow → Juez.",risk:"Paralelizar sin tareas independientes no acelera: el camino crítico manda."},
+ {n:"03",t:"Agentes especialistas",x:"LlmAgent",d:"Cada rol con su instrucción, su contexto mínimo y su contrato de salida. Cuatro roles no son cuatro modelos.",adk:"<code>Agent</code> / <code>LlmAgent</code> con <code>instruction</code>, <code>output_schema</code>, <code>include_contents</code>",demo:"Los cuatro roles usan el mismo Gemini.",risk:"Roles sin contrato devuelven texto libre imposible de validar."},
+ {n:"04",t:"Herramientas y datos",x:"MCP",cls:"mcp",d:"Conecta a los agentes con fuentes reales con privilegios mínimos. El Shadow verifica contra la fuente, no contra otro modelo.",adk:"<code>McpToolset</code> · herramientas de función",demo:"Consultas de solo lectura del Explorador y verificación del Shadow.",risk:"Un agente con llaves maestras amplifica la inyección de prompts y la exfiltración."},
+ {n:"05",t:"Interoperabilidad",x:"A2A",cls:"a2a",d:"Permite cooperar con agentes independientes de otros equipos u organizaciones. Solo cobra valor con agentes remotos.",adk:"<code>RemoteA2aAgent</code> · Agent Card",demo:"No se usa: todo vive en el mismo proceso ADK.",risk:"Usar A2A donde basta una llamada local añade latencia y superficie de fallo."},
+ {n:"06",t:"Estado y memoria",x:"session.state",d:"Una misión debe poder reanudarse, fallar con seguridad y dejar registro de cada transición. El estado de la sesión no es el estado de negocio.",adk:"<code>output_key</code> · <code>session.state</code> · <code>SessionService</code> · <code>MemoryService</code>",demo:"Recibida → Planificada → … → Cerrada.",risk:"Compartir todo el historial con todos aumenta ruido, costo y exposición."},
+ {n:"07",t:"Evaluación y observabilidad",x:"adk eval · trazas",d:"Logging registra eventos, tracing relaciona eventos y las métricas agregan. El Juez necesita pruebas: golden datasets con criterios verificables.",adk:"<code>adk eval</code> · trazas OpenTelemetry",demo:"Spans, tokens, latencia y comparación entre diseños.",risk:"Ver solo el resultado no explica quién decidió qué ni por qué."},
+ {n:"08",t:"Gobierno y seguridad",x:"callbacks · IAM",d:"Permisos mínimos, secretos fuera de los prompts, aprobación para acciones sensibles y auditoría. La autoevaluación de un modelo no es seguridad.",adk:"<code>before_tool_callback</code> · <code>before_agent_callback</code> · IAM · Secret Manager",demo:"Puerta humana y regla determinista del Juez.",risk:"Sin gobierno, una granja automatiza errores más rápido."}
+];
+var layersBox=$("layers");
+LAYERS.forEach(function(L,i){var b=document.createElement("button");b.className="layer";b.innerHTML='<span class="n">'+L.n+'</span><b>'+L.t+'</b><span class="tagx '+(L.cls||"")+'">'+L.x+'</span>';b.addEventListener("click",function(){showLayer(i)});layersBox.appendChild(b)});
+function showLayer(i){var L=LAYERS[i];layersBox.querySelectorAll(".layer").forEach(function(b,j){b.setAttribute("aria-pressed",i===j?"true":"false")});
+  $("ldetail").innerHTML='<div class="n">CAPA '+L.n+' / 08</div><h3>'+L.t+'</h3><p>'+L.d+'</p><dl><dt>En Google ADK</dt><dd>'+L.adk+'</dd><dt>En este demo</dt><dd>'+L.demo+'</dd></dl><div class="risk">⚠ Si falta: '+L.risk+'</div>'}
+showLayer(2);
+
+/* ---------- Código ---------- */
+var CODE=[
+ ["c","# Contratos: cada rol entrega una estructura validable",""],
+ ["","class PlanMision(BaseModel): ...","orq"],["","class Evidencias(BaseModel): ...","exp"],["","class ReporteShadow(BaseModel): ...","sha"],["","class Veredicto(BaseModel):","jue"],
+ ["",'    decision: Literal["aprobar", "rechazar", "escalar_a_humano"]',"jue"],["",""," "],
+ ["","orquestador = Agent(","orq"],["",'    name="orquestador", model=MODELO,',"orq"],["",'    instruction="Convierte la misión en un plan con límites y criterios...",',"orq"],["","    output_schema=PlanMision, output_key=\"plan\")","orq"],["",""," "],
+ ["","explorador = Agent(","exp"],["",'    name="explorador", model=MODELO,',"exp"],["",'    instruction="Plan: {plan}\\nCaso: {caso}\\nMarca cada evidencia como dato o supuesto.",',"exp"],["",'    include_contents="none",            # contexto mínimo, no el historial',"exp"],["","    output_schema=Evidencias, output_key=\"evidencias\")","exp"],["",""," "],
+ ["","shadow = Agent(","sha"],["",'    name="shadow", model=MODELO,',"sha"],["",'    instruction="Tu trabajo NO es estar de acuerdo. Evidencias: {evidencias}...",',"sha"],["",'    include_contents="none",',"sha"],["","    output_schema=ReporteShadow, output_key=\"hallazgos_shadow\")","sha"],["",""," "],
+ ["","juez = Agent(","jue"],["",'    name="juez", model=MODELO,',"jue"],["",'    instruction="Criterios: {plan}\\nHallazgos: {hallazgos_shadow?}\\nSi hay severidad alta, escala.",',"jue"],["",'    include_contents="none",',"jue"],["","    output_schema=Veredicto, output_key=\"veredicto\")","jue"],["",""," "],
+ ["c","# Orquestación: el orden de la granja",""],
+ ["","granja = SequentialAgent(name=\"granja_exophos\",","orq"],["","    sub_agents=[orquestador, explorador, shadow, juez])","orq"],["",""," "],
+ ["c","# Ejecución y puerta humana (regla determinista, sin IA)",""],
+ ["","runner = InMemoryRunner(agent=granja, app_name=\"granja_demo\")","hum"],["","estado = await ejecutar(granja, CASO)","hum"],["","if estado[\"veredicto\"][\"decision\"] != \"aprobar\": pedir_aprobacion_humana()","hum"]
+];
+function hlCode(s){
+  return s.replace(/(#.*$)|("[^"]*")|\b(class|await|if|Literal)\b|\b(Agent|SequentialAgent|InMemoryRunner|BaseModel|PlanMision|Evidencias|ReporteShadow|Veredicto)\b|([^#"\w]+|\w+)/g,function(m,c,st,kw,cl,o){
+    if(c)return '<span class="c">'+esc(c)+'</span>';
+    if(st)return '<span class="st">'+esc(st)+'</span>';
+    if(kw)return '<span class="kw">'+kw+'</span>';
+    if(cl)return '<span class="cl">'+cl+'</span>';
+    return esc(m);
+  });
+}
+$("code").innerHTML=CODE.map(function(l){return '<span class="ln" data-r="'+(l[2]||"")+'">'+(l[1]?hlCode(l[1]):" ")+'</span>'}).join("");
+var ROLES=[["orq","🧭 Orquestador","Plan y orden de la granja"],["exp","🔎 Explorador","Evidencia con contexto mínimo"],["sha","🕶️ Shadow","Crítico independiente"],["jue","⚖️ Juez","Veredicto contra criterios"],["hum","🧑‍💼 Persona","Ejecución y puerta humana"]];
+var rp=$("rolePick");
+ROLES.forEach(function(r){var b=document.createElement("button");b.dataset.r=r[0];b.innerHTML='<span>'+r[1]+'<small>'+r[2]+'</small></span>';b.addEventListener("click",function(){pickRole(r[0])});rp.appendChild(b)});
+var hint=document.createElement("div");hint.className="hint";hint.innerHTML='Código completo y ejecutable con tu propia clave de Google AI Studio en <code>granja_de_agentes_adk.ipynb</code>.';rp.appendChild(hint);
+function pickRole(r){rp.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.r===r?"true":"false")});
+  document.querySelectorAll("#code .ln").forEach(function(l){var x=l.dataset.r;l.classList.toggle("hl",x===r);l.classList.toggle("fade",x!==r&&x!==""&&x!==" ")})}
+pickRole("sha");
+
+/* ---------- Inicio ---------- */
+buildGraph();setSeg("segScen",cur.scen);setSeg("segMode",cur.mode);setSeg("segCmp",cmpScen);reset();renderCompare();
+})();
+</script>
+</body>
+</html>
