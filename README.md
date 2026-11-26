@@ -18,6 +18,7 @@ cuatro roles, contratos verificables, un crítico independiente y una persona co
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white)
 ![Sin GCP](https://img.shields.io/badge/Google_Cloud-no_requerido-0b9483?style=flat-square)
 ![Idioma](https://img.shields.io/badge/idioma-español-ed554b?style=flat-square)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-f2b441?style=flat-square)](LICENSE)
 
 <br>
 
@@ -157,6 +158,7 @@ Granja-de-Agentes/
 ├── docs/
 │   └── index.html                    # Demo visual interactivo (GitHub Pages)
 ├── assets/                           # Logo, GIF y capturas
+├── LICENSE                           # MIT
 └── README.md
 ```
 
@@ -167,6 +169,10 @@ Granja-de-Agentes/
 > - **«Granja de agentes» es una metodología de EXOPHOS.** No es un producto de Google ni implica validación o certificación por parte de Google. Usa herramientas oficiales de Google (ADK y Gemini) para enseñarla.
 > - **Las salidas guardadas en el cuaderno son ilustrativas.** Con Gemini real las respuestas pueden variar, y eso es parte del experimento.
 > - **Los casos son didácticos**, no empresas reales. En el demo visual, tiempos, tokens y costos son simulados y relativos.
+
+## Licencia
+
+Código y materiales bajo licencia [MIT](LICENSE) © 2026 EXOPHOS. Puedes usarlos, adaptarlos y compartirlos citando la fuente. El nombre y el logo de EXOPHOS identifican a sus autores y no se ceden con la licencia.
 
 ## Fuentes y lecturas
 
